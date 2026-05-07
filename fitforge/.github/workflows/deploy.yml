@@ -1,0 +1,37 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+# Skeleton deploy pipeline. Provider-specific steps (Render / Vercel / EC2)
+# can plug in via repository secrets without changing this structure.
+jobs:
+  deploy-backend:
+    name: Deploy backend
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trigger Render backend deploy
+        if: ${{ secrets.RENDER_BACKEND_DEPLOY_HOOK != '' }}
+        run: curl -fSsL -X POST "${{ secrets.RENDER_BACKEND_DEPLOY_HOOK }}"
+      # Alternative: SSH to EC2 + docker compose up -d
+      # - uses: appleboy/ssh-action@v1.0.3
+      #   with:
+      #     host: ${{ secrets.EC2_HOST }}
+      #     username: ${{ secrets.EC2_USER }}
+      #     key: ${{ secrets.EC2_SSH_KEY }}
+      #     script: |
+      #       cd /srv/fitforge && git pull && docker compose up -d --build
+
+  deploy-frontend:
+    name: Deploy frontend
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trigger Vercel deploy
+        if: ${{ secrets.VERCEL_DEPLOY_HOOK != '' }}
+        run: curl -fSsL -X POST "${{ secrets.VERCEL_DEPLOY_HOOK }}"
